@@ -1,0 +1,31 @@
+# =============================================================================
+# portfolio-service — Render-tuned Dockerfile
+# =============================================================================
+# Consumes fills from Redis Streams, updates positions/PnL in Postgres, and
+# exposes REST queries (positions, PnL, exposure) on $PORT.
+# =============================================================================
+
+FROM node:20-alpine AS builder
+WORKDIR /app
+COPY package*.json ./
+RUN npm ci --omit=dev --no-audit --no-fund
+
+FROM node:20-alpine
+WORKDIR /app
+
+RUN apk add --no-cache dumb-init curl \
+    && addgroup -g 1001 -S nodejs \
+    && adduser  -u 1001 -S nodejs -G nodejs
+
+COPY --from=builder --chown=nodejs:nodejs /app/node_modules ./node_modules
+COPY --chown=nodejs:nodejs package*.json ./
+COPY --chown=nodejs:nodejs src ./src
+
+ENV NODE_ENV=production \
+    PORT=10000
+
+USER nodejs
+EXPOSE 10000
+
+ENTRYPOINT ["/usr/bin/dumb-init", "--"]
+CMD ["node", "src/server.js"]

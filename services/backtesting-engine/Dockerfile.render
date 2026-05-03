@@ -1,0 +1,47 @@
+# =============================================================================
+# backtesting-engine — Render-tuned Dockerfile
+# =============================================================================
+# On-demand HTTP service. POST /backtest with strategy+symbol+date-range,
+# returns Sharpe/drawdown/win-rate. Pulls historical data from Postgres.
+# Heavy CPU work — paid plans recommended once you run real backtests.
+# =============================================================================
+
+FROM python:3.11-slim AS builder
+WORKDIR /app
+
+ENV PIP_NO_CACHE_DIR=1 \
+    PIP_DISABLE_PIP_VERSION_CHECK=1 \
+    PYTHONDONTWRITEBYTECODE=1
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        build-essential gcc gfortran libopenblas-dev \
+    && rm -rf /var/lib/apt/lists/*
+
+# pyproject.toml + requirements.txt are both present in the existing project;
+# install whichever build manifest exists.
+COPY pyproject.toml requirements.txt* ./
+RUN if [ -f requirements.txt ]; then pip install --user -r requirements.txt; fi \
+    && if [ -f pyproject.toml   ]; then pip install --user .;                fi
+
+FROM python:3.11-slim
+WORKDIR /app
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        curl tini libopenblas0 \
+    && rm -rf /var/lib/apt/lists/* \
+    && groupadd -g 1001 app \
+    && useradd  -u 1001 -g app -s /bin/bash -m app
+
+COPY --from=builder /root/.local /home/app/.local
+COPY --chown=app:app . .
+
+ENV PATH=/home/app/.local/bin:$PATH \
+    PYTHONUNBUFFERED=1 \
+    PYTHONPATH=/app \
+    PORT=10000
+
+USER app
+EXPOSE 10000
+
+ENTRYPOINT ["/usr/bin/tini", "--"]
+CMD ["sh", "-c", "if [ -f start.sh ]; then sh start.sh; else python -m src.main; fi"]

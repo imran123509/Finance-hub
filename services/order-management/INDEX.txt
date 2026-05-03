@@ -1,0 +1,371 @@
+================================================================================
+ORDER MANAGEMENT SYSTEM - FILE INDEX
+================================================================================
+
+Project Location:
+/sessions/affectionate-dreamy-bohr/mnt/finance hub/finance-trading-hub/services/order-management
+
+Total Files: 24
+Total Size: 180KB
+
+================================================================================
+APPLICATION CODE (18 files)
+================================================================================
+
+Configuration & Initialization:
+  src/config/index.js                 - Load environment variables & create config object
+  src/config/database.js              - PostgreSQL pool, schema initialization
+  src/server.js                       - Application entry point, service initialization
+  src/app.js                          - Express app setup, middleware, error handlers
+
+Data Layer:
+  src/models/order.js                 - CRUD operations for orders (13 functions)
+
+Business Logic Layer:
+  src/services/orderService.js        - Order lifecycle, validation, risk checks (7 functions)
+  src/services/executionService.js    - Paper trading simulation (5 functions)
+
+HTTP API Layer:
+  src/controllers/orderController.js  - Request handlers (11 functions)
+  src/routes/orders.js                - Route definitions (11 routes)
+
+Infrastructure:
+  src/utils/logger.js                 - Winston logger configuration
+  src/utils/kafka.js                  - Kafka producer/consumer (8 functions)
+  src/utils/redis.js                  - Redis client & cache operations (10 functions)
+
+================================================================================
+CONFIGURATION & DEPLOYMENT (3 files)
+================================================================================
+
+package.json                          - Project metadata, dependencies (8 packages)
+.env.example                          - Environment variables template
+docker-compose.yml                    - Docker Compose configuration (6 services)
+
+================================================================================
+DOCKER IMAGE (1 file)
+================================================================================
+
+Dockerfile                            - Multi-stage build for production
+
+================================================================================
+TESTS (2 files)
+================================================================================
+
+tests/orderModel.test.js              - Unit tests for models & services
+tests/integration.test.js             - Integration tests for components
+
+================================================================================
+DOCUMENTATION (6 files)
+================================================================================
+
+README.md                             - Project overview & quick start
+QUICKSTART.md                         - 5-minute setup & common tasks
+API.md                                - Complete API reference (11 endpoints)
+ARCHITECTURE.md                       - System design & technical details
+SETUP.md                              - Production deployment guide
+COMPONENTS.md                         - Complete component reference
+INDEX.txt                             - This file
+
+================================================================================
+FILE SUMMARY BY CATEGORY
+================================================================================
+
+Source Code:
+  ├── Configuration (2 files)     - Config loading, database setup
+  ├── Models (1 file)             - Database operations
+  ├── Services (2 files)          - Business logic, execution
+  ├── Controllers (1 file)        - HTTP request handlers
+  ├── Routes (1 file)             - Express routes
+  ├── Utilities (3 files)         - Logger, Kafka, Redis
+  ├── Application (2 files)       - Express app, server entry
+  └── Total: 12 files
+
+Configuration & Deployment:
+  ├── package.json                - Dependencies
+  ├── .env.example                - Environment template
+  ├── docker-compose.yml          - Docker services
+  ├── Dockerfile                  - Container image
+  └── Total: 4 files
+
+Tests:
+  ├── tests/orderModel.test.js    - Unit tests
+  ├── tests/integration.test.js   - Integration tests
+  └── Total: 2 files
+
+Documentation:
+  ├── README.md                   - Overview
+  ├── QUICKSTART.md               - Getting started
+  ├── API.md                      - API reference
+  ├── ARCHITECTURE.md             - System design
+  ├── SETUP.md                    - Deployment
+  ├── COMPONENTS.md               - Component reference
+  └── Total: 6 files
+
+================================================================================
+KEY FILES BY FUNCTION
+================================================================================
+
+Get Started:
+  1. Read: README.md               (Overview)
+  2. Read: QUICKSTART.md           (5-minute setup)
+  3. Run: npm install
+  4. Run: docker-compose up -d
+  5. Run: npm run dev
+
+Understand the System:
+  1. Read: API.md                  (All endpoints)
+  2. Read: ARCHITECTURE.md         (System design)
+  3. Review: src/server.js         (Entry point)
+  4. Review: src/services/         (Business logic)
+
+Integrate/Extend:
+  1. Read: COMPONENTS.md           (All functions)
+  2. Review: src/models/order.js   (Database layer)
+  3. Review: src/controllers/      (HTTP handlers)
+  4. Review: docker-compose.yml    (Infrastructure)
+
+Deploy:
+  1. Read: SETUP.md               (Production guide)
+  2. Customize: .env              (Configuration)
+  3. Review: Dockerfile           (Container)
+  4. Setup: docker-compose.yml    (Local test)
+
+Test:
+  1. Run: npm test                (All tests)
+  2. Review: tests/               (Test suites)
+  3. Curl: API.md examples        (API testing)
+
+================================================================================
+CORE COMPONENTS
+================================================================================
+
+Order Management:
+  - Place orders (MARKET, LIMIT, STOP_LOSS)
+  - Cancel orders
+  - View orders (single, list, active, history, stats)
+  - Track fills (full and partial)
+  - Audit trail
+
+Risk Management:
+  - Order size limits
+  - Position size limits
+  - Daily loss limits
+  - User authorization
+
+Paper Trading:
+  - Realistic slippage (size-based)
+  - Partial fills (30% probability)
+  - Fill delays (1-2 seconds)
+  - Market data simulation
+
+Infrastructure:
+  - PostgreSQL (3 tables, 14 indexes)
+  - Redis (caching, pub/sub)
+  - Kafka (orders, trades, fills topics)
+  - Winston (structured logging)
+
+================================================================================
+API ENDPOINTS (11 total)
+================================================================================
+
+POST   /orders                        - Place order
+GET    /orders                        - List orders
+GET    /orders/:id                    - Get order details
+DELETE /orders/:id                    - Cancel order
+GET    /orders/active                 - Active orders
+GET    /orders/history                - Order history
+GET    /orders/stats                  - User statistics
+GET    /orders/market-data/:symbol    - Market data
+POST   /orders/execute-queue          - Execute orders
+POST   /orders/test/fill              - Test fill
+GET    /health                        - Health check
+
+See API.md for complete documentation.
+
+================================================================================
+DATABASE SCHEMA
+================================================================================
+
+3 Tables:
+  1. orders       - Order records (14 columns, 6 indexes)
+  2. fills        - Fill records (10 columns, 3 indexes)
+  3. order_audit  - Audit trail (7 columns, 2 indexes)
+
+Total: 31 columns, 14 indexes
+
+Auto-initialized on first run.
+
+================================================================================
+CONFIGURATION
+================================================================================
+
+Environment Variables (20 total):
+  - Server: PORT, NODE_ENV, LOG_LEVEL
+  - Database: DB_HOST, DB_PORT, DB_NAME, DB_USER, DB_PASSWORD
+  - Redis: REDIS_HOST, REDIS_PORT, REDIS_PASSWORD, REDIS_DB
+  - Kafka: KAFKA_BROKERS, KAFKA_CLIENT_ID
+  - Trading: PAPER_TRADING_MODE, MAX_SLIPPAGE, FILL_DELAY_MS, etc.
+  - Risk: MAX_ORDER_SIZE, MAX_POSITION_SIZE, MAX_DAILY_LOSS
+
+See .env.example for all options.
+
+================================================================================
+DEPENDENCIES (8 packages)
+================================================================================
+
+Framework:
+  - express@4.18.2              - Web framework
+  - cors@2.8.5                  - CORS middleware
+  - helmet@7.1.0                - Security headers
+
+Database & Cache:
+  - pg@8.10.0                   - PostgreSQL client
+  - redis@4.6.11                - Redis client
+
+Messaging:
+  - kafkajs@2.2.4               - Kafka client
+
+Utilities:
+  - uuid@9.0.0                  - UUID generation
+  - dotenv@16.3.1               - Environment variables
+  - winston@3.11.0              - Logging
+
+================================================================================
+QUICK START COMMANDS
+================================================================================
+
+Install:
+  npm install
+
+Setup:
+  cp .env.example .env
+
+Start All Services:
+  docker-compose up -d
+
+Run Development:
+  npm run dev
+
+Run Tests:
+  npm test
+
+Place Order:
+  curl -X POST http://localhost:3001/orders \
+    -H "Content-Type: application/json" \
+    -d '{
+      "userId":"trader1",
+      "symbol":"AAPL",
+      "side":"BUY",
+      "type":"MARKET",
+      "quantity":100
+    }'
+
+List Orders:
+  curl "http://localhost:3001/orders?userId=trader1"
+
+Execute Queue:
+  curl -X POST http://localhost:3001/orders/execute-queue
+
+Health Check:
+  curl http://localhost:3001/health
+
+================================================================================
+DEVELOPMENT WORKFLOW
+================================================================================
+
+1. Clone/Download:
+   cd /path/to/order-management
+
+2. Read Documentation:
+   - README.md (overview)
+   - QUICKSTART.md (setup)
+
+3. Install Dependencies:
+   npm install
+
+4. Setup Environment:
+   cp .env.example .env
+   (edit .env if needed)
+
+5. Start Services:
+   docker-compose up -d
+
+6. Run Development Server:
+   npm run dev
+
+7. Test API:
+   curl examples in API.md
+
+8. Review Code:
+   Start with src/server.js
+
+9. Understand Architecture:
+   Read ARCHITECTURE.md
+
+10. Modify & Test:
+    Edit src/
+    npm run dev (auto-restarts)
+    npm test
+
+================================================================================
+PRODUCTION WORKFLOW
+================================================================================
+
+1. Review:
+   - SETUP.md (deployment guide)
+   - ARCHITECTURE.md (system design)
+
+2. Configure:
+   - Update .env for production
+   - Set NODE_ENV=production
+   - Configure database backups
+
+3. Build:
+   npm run docker:build
+
+4. Deploy:
+   - Use docker-compose or Kubernetes
+   - Setup monitoring/logging
+   - Configure load balancer
+   - Test thoroughly
+
+5. Monitor:
+   - Check logs: logs/combined.log
+   - Health: curl /health
+   - Metrics: Monitor via logs
+
+6. Maintain:
+   - Database backups
+   - Log rotation
+   - Dependency updates
+   - Performance tuning
+
+================================================================================
+SUPPORT & RESOURCES
+================================================================================
+
+Documentation:
+  - README.md: Project overview
+  - QUICKSTART.md: Getting started
+  - API.md: API reference
+  - ARCHITECTURE.md: System design
+  - SETUP.md: Deployment
+  - COMPONENTS.md: Component reference
+
+Code:
+  - src/: Application source
+  - tests/: Test suites
+  - docker-compose.yml: Services
+
+Examples:
+  - See API.md for curl examples
+  - See QUICKSTART.md for common tasks
+  - See COMPONENTS.md for function reference
+
+================================================================================
+
+This Order Management System is production-ready and scalable.
+Deploy with confidence. Trade with precision.
+
+================================================================================

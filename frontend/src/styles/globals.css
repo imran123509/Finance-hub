@@ -1,0 +1,176 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --color-primary: #f1f5f9;
+  --color-secondary: #cbd5e1;
+  --color-tertiary: #94a3b8;
+
+  --bg-primary: #0f1119;
+  --bg-secondary: #1e293b;
+  --bg-tertiary: #334155;
+
+  --border-primary: #475569;
+  --border-secondary: #334155;
+
+  --color-profit: #10b981;
+  --color-loss: #ef4444;
+  --color-neutral: #6b7280;
+
+  color-scheme: dark;
+}
+
+* {
+  @apply border-primary;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  @apply bg-slate-950 text-slate-100;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen',
+    'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue',
+    sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  background: linear-gradient(135deg, #0f1119 0%, #1a1f2e 100%);
+}
+
+code {
+  font-family: source-code-pro, Menlo, Monaco, Consolas, 'Courier New',
+    monospace;
+}
+
+/* Scrollbar Styling */
+::-webkit-scrollbar {
+  @apply w-2 h-2;
+}
+
+::-webkit-scrollbar-track {
+  @apply bg-slate-900;
+}
+
+::-webkit-scrollbar-thumb {
+  @apply bg-slate-700 rounded;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  @apply bg-slate-600;
+}
+
+/* Custom Components */
+.card {
+  @apply bg-slate-900 border border-slate-800 rounded-lg shadow-card;
+}
+
+.card-hover {
+  @apply hover:shadow-card-hover hover:border-slate-700 transition-all duration-200;
+}
+
+.badge {
+  @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium;
+}
+
+.stat-card {
+  @apply p-6 rounded-lg bg-gradient-to-br from-slate-800 to-slate-900 border border-slate-700;
+}
+
+.input-base {
+  @apply w-full px-4 py-2 rounded-lg bg-slate-800 border border-slate-700 text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all;
+}
+
+.button-base {
+  @apply inline-flex items-center justify-center px-4 py-2 rounded-lg font-medium transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-slate-900;
+}
+
+.button-primary {
+  @apply button-base bg-blue-600 text-white hover:bg-blue-700 focus:ring-blue-500;
+}
+
+.button-secondary {
+  @apply button-base bg-slate-700 text-slate-100 hover:bg-slate-600 focus:ring-slate-500;
+}
+
+.button-danger {
+  @apply button-base bg-red-600 text-white hover:bg-red-700 focus:ring-red-500;
+}
+
+.button-success {
+  @apply button-base bg-emerald-600 text-white hover:bg-emerald-700 focus:ring-emerald-500;
+}
+
+/* Table Styles */
+.table-row {
+  @apply border-b border-slate-800 hover:bg-slate-800/50 transition-colors;
+}
+
+.table-header {
+  @apply bg-slate-800 text-slate-300 font-semibold text-sm;
+}
+
+/* Loading States */
+.skeleton {
+  @apply animate-shimmer bg-gradient-to-r from-slate-800 via-slate-700 to-slate-800 bg-[length:1000px_100%];
+}
+
+/* Status Colors */
+.status-active {
+  @apply text-emerald-400;
+}
+
+.status-inactive {
+  @apply text-slate-500;
+}
+
+.status-warning {
+  @apply text-yellow-400;
+}
+
+.status-error {
+  @apply text-red-400;
+}
+
+/* Text Utilities */
+.text-profit {
+  @apply text-emerald-400;
+}
+
+.text-loss {
+  @apply text-red-400;
+}
+
+.text-neutral {
+  @apply text-slate-400;
+}
+
+/* Glass Morphism */
+.glass {
+  @apply bg-slate-800/50 backdrop-blur-md border border-slate-700/50;
+}
+
+/* Trading Dashboard Specific */
+.price-up {
+  @apply text-emerald-400;
+}
+
+.price-down {
+  @apply text-red-400;
+}
+
+.trading-grid {
+  @apply grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4;
+}
+
+.widget {
+  @apply card card-hover transition-all duration-300;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .trading-grid {
+    @apply grid-cols-1;
+  }
+}

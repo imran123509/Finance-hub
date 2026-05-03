@@ -1,0 +1,53 @@
+# =============================================================================
+# dashboard (Next.js) — Render-tuned Dockerfile
+# =============================================================================
+# Production Next.js build using the standalone output. Set
+# `output: 'standalone'` in next.config.js to take advantage of this.
+# =============================================================================
+
+# ---- deps -------------------------------------------------------------------
+FROM node:20-alpine AS deps
+WORKDIR /app
+COPY package*.json ./
+RUN npm ci --no-audit --no-fund
+
+# ---- builder ----------------------------------------------------------------
+FROM node:20-alpine AS builder
+WORKDIR /app
+COPY --from=deps /app/node_modules ./node_modules
+COPY . .
+
+# Bake public env vars at build time. Render substitutes these from envVars.
+ARG NEXT_PUBLIC_API_URL
+ARG NEXT_PUBLIC_WS_URL
+ARG NEXT_PUBLIC_ENVIRONMENT
+ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL \
+    NEXT_PUBLIC_WS_URL=$NEXT_PUBLIC_WS_URL \
+    NEXT_PUBLIC_ENVIRONMENT=$NEXT_PUBLIC_ENVIRONMENT \
+    NEXT_TELEMETRY_DISABLED=1
+
+RUN npm run build
+
+# ---- runtime ----------------------------------------------------------------
+FROM node:20-alpine
+WORKDIR /app
+
+RUN apk add --no-cache curl \
+    && addgroup -g 1001 -S nodejs \
+    && adduser  -u 1001 -S nextjs -G nodejs
+
+# Standalone output (recommended). If next.config.js doesn't set
+# output: 'standalone', fall back to copying .next + node_modules.
+COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
+COPY --from=builder --chown=nextjs:nodejs /app/.next/static     ./.next/static
+COPY --from=builder --chown=nextjs:nodejs /app/public           ./public
+
+ENV NODE_ENV=production \
+    PORT=10000 \
+    HOSTNAME=0.0.0.0 \
+    NEXT_TELEMETRY_DISABLED=1
+
+USER nextjs
+EXPOSE 10000
+
+CMD ["node", "server.js"]

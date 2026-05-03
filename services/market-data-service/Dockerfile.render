@@ -1,0 +1,46 @@
+# =============================================================================
+# market-data-service — Render-tuned Dockerfile
+# =============================================================================
+# Hosts the tick publisher loop AND a tiny FastAPI/Flask /health endpoint on
+# $PORT so it qualifies for Render's free web tier (background workers are
+# paid). The publisher writes ticks into Redis Streams via XADD.
+# =============================================================================
+
+# ---- builder ----------------------------------------------------------------
+FROM python:3.11-slim AS builder
+WORKDIR /app
+
+ENV PIP_NO_CACHE_DIR=1 \
+    PIP_DISABLE_PIP_VERSION_CHECK=1 \
+    PYTHONDONTWRITEBYTECODE=1
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        build-essential \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY requirements.txt ./
+RUN pip install --user -r requirements.txt
+
+# ---- runtime ----------------------------------------------------------------
+FROM python:3.11-slim
+WORKDIR /app
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        curl tini \
+    && rm -rf /var/lib/apt/lists/* \
+    && groupadd -g 1001 app \
+    && useradd  -u 1001 -g app -s /bin/bash -m app
+
+COPY --from=builder /root/.local /home/app/.local
+COPY --chown=app:app . .
+
+ENV PATH=/home/app/.local/bin:$PATH \
+    PYTHONUNBUFFERED=1 \
+    PYTHONPATH=/app \
+    PORT=10000
+
+USER app
+EXPOSE 10000
+
+ENTRYPOINT ["/usr/bin/tini", "--"]
+CMD ["python", "-m", "src.main"]

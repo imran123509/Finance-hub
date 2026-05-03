@@ -1,0 +1,32 @@
+# =============================================================================
+# order-management — Render-tuned Dockerfile
+# =============================================================================
+# OMS exposes an HTTP control plane (cancel, replace, status) on $PORT and
+# runs Redis Streams consumer loops in the same process for the orders → fills
+# pipeline. Free-tier-friendly: one process, one web slot.
+# =============================================================================
+
+FROM node:20-alpine AS builder
+WORKDIR /app
+COPY package*.json ./
+RUN npm ci --omit=dev --no-audit --no-fund
+
+FROM node:20-alpine
+WORKDIR /app
+
+RUN apk add --no-cache dumb-init curl \
+    && addgroup -g 1001 -S nodejs \
+    && adduser  -u 1001 -S nodejs -G nodejs
+
+COPY --from=builder --chown=nodejs:nodejs /app/node_modules ./node_modules
+COPY --chown=nodejs:nodejs package*.json ./
+COPY --chown=nodejs:nodejs src ./src
+
+ENV NODE_ENV=production \
+    PORT=10000
+
+USER nodejs
+EXPOSE 10000
+
+ENTRYPOINT ["/usr/bin/dumb-init", "--"]
+CMD ["node", "src/server.js"]

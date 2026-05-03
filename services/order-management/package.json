@@ -1,0 +1,40 @@
+{
+  "name": "order-management-system",
+  "version": "1.0.0",
+  "description": "Hedge-fund-grade Order Management System for Finance Trading Hub",
+  "type": "module",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "NODE_ENV=development node src/server.js",
+    "test": "node --test tests/**/*.test.js",
+    "lint": "eslint src/ tests/",
+    "docker:build": "docker build -t order-management:latest .",
+    "docker:run": "docker run -p 3001:3001 --env-file .env order-management:latest"
+  },
+  "keywords": [
+    "trading",
+    "order-management",
+    "finance",
+    "hedge-fund"
+  ],
+  "author": "Finance Trading Hub",
+  "license": "MIT",
+  "dependencies": {
+    "express": "^4.18.2",
+    "pg": "^8.10.0",
+    "redis": "^4.6.11",
+    "kafkajs": "^2.2.4",
+    "uuid": "^9.0.0",
+    "dotenv": "^16.3.1",
+    "winston": "^3.11.0",
+    "cors": "^2.8.5",
+    "helmet": "^7.1.0"
+  },
+  "devDependencies": {
+    "eslint": "^8.54.0"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

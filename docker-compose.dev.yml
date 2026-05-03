@@ -1,0 +1,85 @@
+version: '3.9'
+
+services:
+  api-gateway:
+    ports:
+      - "9229:9229"
+    environment:
+      NODE_ENV: development
+      DEBUG: "trading-hub:*"
+      DEBUG_PORT: 9229
+    volumes:
+      - ./services/api-gateway/src:/app/src
+      - ./shared:/app/shared
+    command: node --inspect=0.0.0.0:9229 index.js
+
+  market-data-service:
+    ports:
+      - "9230:9229"
+    environment:
+      NODE_ENV: development
+      DEBUG: "trading-hub:*"
+      DEBUG_PORT: 9229
+    volumes:
+      - ./services/market-data-service/src:/app/src
+      - ./shared:/app/shared
+    command: node --inspect=0.0.0.0:9229 index.js
+
+  trading-engine:
+    ports:
+      - "9231:9229"
+    environment:
+      NODE_ENV: development
+      DEBUG: "trading-hub:*"
+      DEBUG_PORT: 9229
+    volumes:
+      - ./services/trading-engine/src:/app/src
+      - ./shared:/app/shared
+    command: node --inspect=0.0.0.0:9229 index.js
+
+  order-management:
+    ports:
+      - "9232:9229"
+    environment:
+      NODE_ENV: development
+      DEBUG: "trading-hub:*"
+      DEBUG_PORT: 9229
+    volumes:
+      - ./services/order-management/src:/app/src
+      - ./shared:/app/shared
+    command: node --inspect=0.0.0.0:9229 index.js
+
+  portfolio-service:
+    ports:
+      - "9233:9229"
+    environment:
+      NODE_ENV: development
+      DEBUG: "trading-hub:*"
+      DEBUG_PORT: 9229
+    volumes:
+      - ./services/portfolio-service/src:/app/src
+      - ./shared:/app/shared
+    command: node --inspect=0.0.0.0:9229 index.js
+
+  backtesting-engine:
+    ports:
+      - "9234:9229"
+    environment:
+      NODE_ENV: development
+      DEBUG: "trading-hub:*"
+      DEBUG_PORT: 9229
+    volumes:
+      - ./services/backtesting-engine/src:/app/src
+      - ./shared:/app/shared
+    command: node --inspect=0.0.0.0:9229 index.js
+
+  frontend:
+    environment:
+      NODE_ENV: development
+      REACT_APP_ENVIRONMENT: development
+    volumes:
+      - ./frontend/src:/app/src
+      - ./frontend/public:/app/public
+    command: npm start
+    stdin_open: true
+    tty: true

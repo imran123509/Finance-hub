@@ -1,0 +1,298 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: trading-hub-config
+  namespace: trading-hub
+  labels:
+    app: trading-hub
+data:
+  # Database Configuration
+  db-name: "trading_hub"
+  db-user: "trading_hub"
+  db-host: "postgres-svc.trading-hub.svc.cluster.local"
+  db-port: "5432"
+
+  # Redis Configuration
+  redis-url: "redis://:@redis.trading-hub.svc.cluster.local:6379"
+  redis-host: "redis.trading-hub.svc.cluster.local"
+  redis-port: "6379"
+
+  # Kafka Configuration
+  kafka-brokers: "kafka-broker-0.kafka-broker.trading-hub.svc.cluster.local:9092"
+  kafka-zookeeper: "zookeeper-0.zookeeper.trading-hub.svc.cluster.local:2181"
+  kafka-topic-market-data: "market-data"
+  kafka-topic-orders: "orders"
+  kafka-topic-trades: "trades"
+  kafka-topic-portfolio: "portfolio-updates"
+  kafka-topic-alerts: "alerts"
+
+  # API Configuration
+  api-url: "https://api.trading-hub.example.com"
+  api-gateway-url: "http://api-gateway.trading-hub.svc.cluster.local:3000"
+
+  # Market Data Configuration
+  market-data-provider: "alpha-vantage"
+  market-data-update-interval: "60000"
+  market-data-cache-ttl: "300"
+
+  # Trading Engine Configuration
+  max-order-size: "1000000"
+  min-order-size: "1"
+  max-position-size: "10000000"
+  max-leverage: "3"
+  risk-limit-percentage: "5"
+  circuit-breaker-threshold: "10"
+
+  # Order Management Configuration
+  order-timeout: "300000"
+  order-execution-timeout: "60000"
+  order-batch-size: "100"
+
+  # Portfolio Configuration
+  portfolio-rebalance-interval: "86400000"
+  portfolio-optimization-enabled: "true"
+  performance-calculation-interval: "300000"
+
+  # Backtesting Configuration
+  backtest-max-duration: "30"
+  backtest-min-data-points: "100"
+  backtest-results-retention-days: "90"
+
+  # Feature Flags
+  feature-paper-trading: "true"
+  feature-live-trading: "false"
+  feature-advanced-analytics: "true"
+  feature-strategy-templates: "true"
+  feature-multi-account: "false"
+
+  # Logging Configuration
+  log-level: "info"
+  enable-debug-endpoints: "false"
+
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: postgres-init-config
+  namespace: trading-hub
+  labels:
+    app: postgres
+data:
+  init.sql: |
+    -- Trading Hub Database Initialization Script
+    CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
+
+    CREATE TYPE user_role AS ENUM ('admin', 'trader', 'analyst', 'viewer');
+    CREATE TYPE order_status AS ENUM ('pending', 'open', 'partially_filled', 'filled', 'cancelled', 'rejected');
+    CREATE TYPE order_type AS ENUM ('market', 'limit', 'stop', 'stop_limit');
+    CREATE TYPE order_side AS ENUM ('buy', 'sell');
+    CREATE TYPE strategy_status AS ENUM ('draft', 'active', 'paused', 'stopped', 'archived');
+    CREATE TYPE backtest_status AS ENUM ('queued', 'running', 'completed', 'failed');
+
+    CREATE TABLE users (
+        id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+        email VARCHAR(255) UNIQUE NOT NULL,
+        password_hash VARCHAR(255) NOT NULL,
+        role user_role NOT NULL DEFAULT 'trader',
+        api_key VARCHAR(255) UNIQUE NOT NULL,
+        api_key_secret VARCHAR(255),
+        is_active BOOLEAN DEFAULT true,
+        two_factor_enabled BOOLEAN DEFAULT false,
+        last_login TIMESTAMP,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    );
+
+    CREATE INDEX idx_users_email ON users(email);
+    CREATE INDEX idx_users_api_key ON users(api_key);
+    CREATE INDEX idx_users_role ON users(role);
+
+    CREATE TABLE orders (
+        id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+        user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        symbol VARCHAR(20) NOT NULL,
+        order_type order_type NOT NULL,
+        order_side order_side NOT NULL,
+        quantity NUMERIC(18,8) NOT NULL,
+        price NUMERIC(18,8),
+        stop_price NUMERIC(18,8),
+        status order_status NOT NULL DEFAULT 'pending',
+        filled_quantity NUMERIC(18,8) DEFAULT 0,
+        average_fill_price NUMERIC(18,8),
+        commission NUMERIC(18,8) DEFAULT 0,
+        strategy_id UUID,
+        expiration TIMESTAMP,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        executed_at TIMESTAMP
+    );
+
+    CREATE INDEX idx_orders_user_id ON orders(user_id);
+    CREATE INDEX idx_orders_symbol ON orders(symbol);
+    CREATE INDEX idx_orders_status ON orders(status);
+    CREATE INDEX idx_orders_created_at ON orders(created_at);
+
+    CREATE TABLE holdings (
+        id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+        user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        symbol VARCHAR(20) NOT NULL,
+        quantity NUMERIC(18,8) NOT NULL DEFAULT 0,
+        average_cost NUMERIC(18,8),
+        current_price NUMERIC(18,8),
+        market_value NUMERIC(18,8),
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    );
+
+    CREATE INDEX idx_holdings_user_id ON holdings(user_id);
+    CREATE INDEX idx_holdings_symbol ON holdings(symbol);
+
+    CREATE TABLE strategies (
+        id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+        user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        name VARCHAR(255) NOT NULL,
+        description TEXT,
+        strategy_type VARCHAR(50) NOT NULL,
+        params JSONB,
+        status strategy_status NOT NULL DEFAULT 'draft',
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    );
+
+    CREATE INDEX idx_strategies_user_id ON strategies(user_id);
+    CREATE INDEX idx_strategies_status ON strategies(status);
+
+    CREATE TABLE backtest_results (
+        id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+        strategy_id UUID NOT NULL REFERENCES strategies(id) ON DELETE CASCADE,
+        user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        results JSONB,
+        status backtest_status NOT NULL DEFAULT 'queued',
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    );
+
+    CREATE INDEX idx_backtest_results_strategy_id ON backtest_results(strategy_id);
+    CREATE INDEX idx_backtest_results_user_id ON backtest_results(user_id);
+
+    CREATE OR REPLACE FUNCTION update_updated_at_column()
+    RETURNS TRIGGER AS $$
+    BEGIN
+        NEW.updated_at = CURRENT_TIMESTAMP;
+        RETURN NEW;
+    END;
+    $$ LANGUAGE plpgsql;
+
+    CREATE TRIGGER update_users_updated_at BEFORE UPDATE ON users FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+    CREATE TRIGGER update_orders_updated_at BEFORE UPDATE ON orders FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+    CREATE TRIGGER update_holdings_updated_at BEFORE UPDATE ON holdings FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+    CREATE TRIGGER update_strategies_updated_at BEFORE UPDATE ON strategies FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+
+    INSERT INTO users (email, password_hash, role, api_key)
+    VALUES ('admin@trading-hub.local', '$2b$10$KK6W5qgNmRQGHQs2r/2V..8l9p8h5F5X5X5X5X5X5X5X5X5X5X5X5', 'admin', 'admin-api-key-change-in-production') ON CONFLICT DO NOTHING;
+
+    GRANT CONNECT ON DATABASE trading_hub TO trading_hub;
+    GRANT USAGE ON SCHEMA public TO trading_hub;
+    GRANT ALL PRIVILEGES ON ALL TABLES IN SCHEMA public TO trading_hub;
+    GRANT ALL PRIVILEGES ON ALL SEQUENCES IN SCHEMA public TO trading_hub;
+
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: redis-config
+  namespace: trading-hub
+  labels:
+    app: redis
+data:
+  redis.conf: |
+    appendonly yes
+    maxmemory 2gb
+    maxmemory-policy allkeys-lru
+    save 900 1
+    save 300 10
+    save 60 10000
+    appendfsync everysec
+    tcp-backlog 511
+    timeout 0
+    tcp-keepalive 300
+    databases 16
+    loglevel notice
+
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: frontend-nginx-config
+  namespace: trading-hub
+  labels:
+    app: frontend
+data:
+  nginx.conf: |
+    user nginx;
+    worker_processes auto;
+    error_log /var/log/nginx/error.log warn;
+    pid /var/run/nginx.pid;
+
+    events {
+        worker_connections 1024;
+        use epoll;
+    }
+
+    http {
+        include /etc/nginx/mime.types;
+        default_type application/octet-stream;
+
+        log_format main '$remote_addr - $remote_user [$time_local] "$request" '
+                        '$status $body_bytes_sent "$http_referer" '
+                        '"$http_user_agent" "$http_x_forwarded_for"';
+
+        access_log /var/log/nginx/access.log main;
+
+        sendfile on;
+        tcp_nopush on;
+        tcp_nodelay on;
+        keepalive_timeout 65;
+        types_hash_max_size 2048;
+        client_max_body_size 20M;
+
+        gzip on;
+        gzip_disable "msie6";
+        gzip_vary on;
+        gzip_proxied any;
+        gzip_comp_level 6;
+        gzip_types text/plain text/css text/xml text/javascript application/json application/javascript application/xml+rss application/rss+xml font/truetype font/opentype application/vnd.ms-fontobject image/svg+xml;
+
+        server {
+            listen 3100;
+            server_name _;
+            root /usr/share/nginx/html;
+            index index.html index.htm;
+
+            location / {
+                try_files $uri $uri/ /index.html;
+            }
+
+            location /api {
+                proxy_pass http://api-gateway.trading-hub.svc.cluster.local:3000;
+                proxy_http_version 1.1;
+                proxy_set_header Upgrade $http_upgrade;
+                proxy_set_header Connection "upgrade";
+                proxy_set_header Host $host;
+                proxy_set_header X-Real-IP $remote_addr;
+                proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+                proxy_set_header X-Forwarded-Proto $scheme;
+            }
+
+            location ~* \.(js|css|png|jpg|jpeg|gif|ico|svg|woff|woff2|ttf|eot)$ {
+                expires 30d;
+                add_header Cache-Control "public, immutable";
+            }
+
+            location = /favicon.ico {
+                access_log off;
+                log_not_found off;
+            }
+
+            error_page 404 /index.html;
+        }
+    }
