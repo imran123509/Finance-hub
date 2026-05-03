@@ -1,5 +1,8 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  // Required for the Render Dockerfile.render — emits a self-contained
+  // .next/standalone build that the production image runs as `node server.js`.
+  output: 'standalone',
   reactStrictMode: true,
   swcMinify: true,
   images: {
